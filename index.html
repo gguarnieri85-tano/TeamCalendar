@@ -103,7 +103,7 @@ body{
 #saveStateBtn.ok{color:#0b6b2f;background:#d8f5e3}
 #saveStateBtn.warn{color:#7a5200;background:#ffe39a}
 #newChangesBtn:hover{filter:brightness(.97)}
-body.role-cal #sideNav .tab:not([data-view="teamcal"]):not(#signOutBtn):not(#refreshBtn):not(#folderBtn):not(#newChangesBtn):not(#saveStateBtn),
+body.role-cal #sideNav .tab:not([data-view="teamcal"]):not([data-view="requests"]):not(#signOutBtn):not(#refreshBtn):not(#folderBtn):not(#newChangesBtn):not(#saveStateBtn),
 body.role-cal #sideNav .nav-group,
 body.role-cal .bar-ops,
 body.role-cal .lockbtn{display:none !important}
@@ -670,7 +670,8 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
   <button class="tab" id="refreshBtn" type="button"><span class="ti">↻</span>Refresh</button>
   <button class="tab" id="folderBtn" type="button"><span class="ti">📁</span>Database folder</button>
   <button class="tab nav-app active" data-view="dashboard"><span class="ti">▣</span>Dashboard</button>
-  <button class="tab" data-view="teamcal"><span class="ti">☾</span>Team Calendar</button>
+  <button class="tab" data-view="teamcal"><span class="ti">☾</span>Calendar</button>
+  <button class="tab" data-view="requests"><span class="ti">✎</span>Requests</button>
   <button class="tab nav-personal" data-view="personal"><span class="ti">👤</span>Personal DFS</button>
   <button class="tab nav-app" data-view="day"><span class="ti">⏱</span>DFS check</button>
   <button class="tab nav-app" data-view="balance"><span class="ti">⚖</span>DFS BALANCE</button>
@@ -956,6 +957,15 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
     </div>
     <p class="hint" style="margin:-4px 0 8px">Saturdays and Sundays are Feria automatically. Choose Holiday, then tap a weekday to mark another non-working day. Those days are not listed as missing DFS.</p>
     <div id="tcBody"></div>
+  </section>
+
+  <section class="view" id="view-requests">
+    <div class="controls">
+      <button class="btn mini" id="rqChangeIp" type="button" style="display:none">Change instructor</button>
+      <b id="rqTitle"></b>
+    </div>
+    <p class="hint" id="rqHint">Choose the instructor you will edit. You can request 1ST, 2ND or NIT on future dates only. Tap a requested day and choose Cancel request to withdraw it. A red dot stays until the Team Leader approves it.</p>
+    <div id="rqBody"></div>
   </section>
 
   <section class="view" id="view-lndcal">
@@ -2054,7 +2064,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5763,6 +5773,7 @@ function afterCalChange(){
   paintSaveFlag();
   const on=id=>$(id)&&$(id).classList.contains('active');
   if(on('#view-teamcal')) renderTeamCal();
+  if(on('#view-requests')) renderRequests();
   if(on('#view-planning')) renderIfts();
 }
 function centerHide(){ const box=$('#centerBox'); if(box) box.classList.remove('show'); const btns=$('#centerBtns'); if(btns){ btns.style.flexDirection=''; btns.style.alignItems=''; } }
@@ -6746,6 +6757,7 @@ async function syncFolderSources(opts){
   const n=await ingestFolderCalendars();
   const on=id=>$(id)&&$(id).classList.contains('active');
   if(on('#view-teamcal')) renderTeamCal();
+  if(on('#view-requests')) renderRequests();
   if(on('#view-planning')) renderIfts();
   return n;
 }
@@ -7784,7 +7796,7 @@ function renderTeamCal(){
   const ex=$('#tcExport');
   const seg=$('#tcViewSeg');
   const dirty=$('#tcDirty');
-  if(isCalOnly() && TC_EDIT_IP) TC_VIEW='one';
+  if(isCalOnly()) TC_VIEW='team';
   if(!isCalOnly()) TC_VIEW='team';
   if(ch) ch.style.display=(isCalOnly() && TC_EDIT_IP)?'':'none';
   if(ex){
@@ -7792,8 +7804,8 @@ function renderTeamCal(){
     else { ex.style.display=''; ex.textContent='Save changes'; }
   }
   if(seg) seg.style.display='none';
-  const todayBtn=$('#tcToday'); if(todayBtn) todayBtn.textContent=isCalOnly()?'This year':'This month';
-  const printBtn=$('#tcPrint'); if(printBtn) printBtn.textContent=isCalOnly()?'Print year':'Print year PDF';
+  const todayBtn=$('#tcToday'); if(todayBtn) todayBtn.textContent='This month';
+  const printBtn=$('#tcPrint'); if(printBtn) printBtn.textContent=isCalOnly()?'':'Print year PDF'; if(printBtn && isCalOnly()) printBtn.style.display='none';
   const icsBtn=$('#tcIcs'); if(icsBtn) icsBtn.style.display='none';
   const gcalSel=$('#tcGcalIp');
   if(gcalSel) gcalSel.style.display='none';
@@ -7808,7 +7820,7 @@ function renderTeamCal(){
   if(dirty){
     dirty.style.display='none';
   }
-  if(isCalOnly() && !TC_EDIT_IP){
+  if(false && isCalOnly() && !TC_EDIT_IP){
     const title=$('#tcTitle');
     if(title) title.textContent='Choose an instructor';
     const sel=$('#tcIp'); if(sel) sel.style.display='none';
@@ -7838,7 +7850,7 @@ function renderTeamCal(){
   const title=$('#tcTitle');
   const today=isoToday();
   const markLab={NIGHT:'☾', RANGE:'R', HOL:'H', NOFLY:'X'};
-  let h='<div class="tc-legend"><span><i style="background:#B3CEFB"></i>1ST</span><span><i style="background:#FFC000"></i>2ND</span><span><i style="background:#5b4b8a"></i>NT</span><span><i style="background:#f4c7c3"></i>Absence</span><span><i style="background:#d5d5dc"></i>Feria</span><span><i style="background:#f5c518;border-radius:50%"></i>Waiting</span><span><i style="background:#34c759;border-radius:50%"></i>Approved</span></div>';
+  let h='<div class="tc-legend"><span><i style="background:#B3CEFB"></i>1ST</span><span><i style="background:#FFC000"></i>2ND</span><span><i style="background:#5b4b8a"></i>NIT</span><span><i style="background:#f4c7c3"></i>Absence</span><span><i style="background:#d5d5dc"></i>Feria</span><span><i style="background:#f5c518;border-radius:50%"></i>Waiting</span><span><i style="background:#34c759;border-radius:50%"></i>Approved</span></div>';
   if(isAdmin()) h='<div class="tc-selbar" id="tcSelBar" style="display:none"></div>'+h;
   if(!names.length){
     if(title) title.textContent='';
@@ -7949,6 +7961,67 @@ function renderTeamCal(){
   body.innerHTML=h;
   bindTeamCalClicks();
 }
+
+function renderRequests(){
+  const body=$('#rqBody'); if(!body) return;
+  if(!TC_YM) TC_YM=isoToday().slice(0,7);
+  const year=+TC_YM.slice(0,4);
+  const names=teamCalNames();
+  const title=$('#rqTitle');
+  const ch=$('#rqChangeIp');
+  const hint=$('#rqHint');
+  if(!names.length){
+    if(title) title.textContent='';
+    if(ch) ch.style.display='none';
+    body.innerHTML=emptyBlock('No instructors in the calendar file yet. The Team Leader has to save the calendar once so this list is included.');
+    return;
+  }
+  if(!TC_EDIT_IP){
+    if(title) title.textContent='Choose an instructor';
+    if(ch) ch.style.display='none';
+    if(hint) hint.style.display='';
+    body.innerHTML='<div class="controls" style="flex-wrap:wrap">'+
+      names.map(n=>`<button type="button" class="btn" data-rq-pick="${esc(n)}">${esc(n)}</button>`).join('')+'</div>';
+    $$('#rqBody [data-rq-pick]').forEach(b=>b.onclick=()=>{
+      TC_EDIT_IP=b.dataset.rqPick;
+      TC_IP=TC_EDIT_IP;
+      renderRequests();
+    });
+    return;
+  }
+  const hit=names.find(n=>sameIp(n, TC_EDIT_IP));
+  if(hit) TC_IP=hit;
+  if(title) title.textContent=year+' · '+TC_IP;
+  if(ch) ch.style.display='';
+  if(hint) hint.style.display='none';
+  let h='<div class="tc-legend"><span><i style="background:#B3CEFB"></i>1ST</span><span><i style="background:#FFC000"></i>2ND</span><span><i style="background:#5b4b8a"></i>NIT</span><span><i style="background:#f4c7c3"></i>Absence</span><span><i style="background:#d5d5dc"></i>Feria</span><span><i style="background:#f5c518;border-radius:50%"></i>Waiting</span><span><i style="background:#34c759;border-radius:50%"></i>Approved</span></div>';
+  h+=individualYearHtml(year, TC_IP);
+  body.innerHTML=h;
+  if(ch) ch.onclick=()=>{ TC_EDIT_IP=''; TC_IP=''; renderRequests(); };
+  $$('#rqBody .tc-cell[data-ip]').forEach(el=>el.onclick=ev=>{
+    if(ev.target.closest('.tc-gcal')) return;
+    if((el.dataset.iso||'')<=isoToday()){ toast('Only future dates'); return; }
+    if(italianHoliday(el.dataset.iso)){ toast('National holiday. No request on this day.'); return; }
+    if(!TC_EDIT_IP || !sameIp(el.dataset.ip, TC_EDIT_IP)) return;
+    const locked=latestReq(el.dataset.ip, el.dataset.iso, 'approved');
+    if(locked && String(locked.code||'').trim()){ toast('This day is already approved. Only the Team Leader can change it.'); return; }
+    ev.stopPropagation();
+    openTcMenu(el);
+  });
+  const delta=$('#aDeltaIn');
+  if(delta) delta.onchange=()=>{
+    const name=TC_IP||TC_EDIT_IP||'';
+    if(!name) return;
+    const y=String(TC_YM||'').slice(0,4)||String(new Date().getFullYear());
+    const v=+delta.value;
+    PREFS.aDelta=PREFS.aDelta||{};
+    PREFS.aDelta[normIp(name)+'|'+y]=isNaN(v)?0:v;
+    savePref('aDelta');
+    TC_DIRTY=true; paintSaveFlag();
+    renderRequests();
+  };
+}
+
 function bindTeamCalClicks(){
   $$('#tcBody th[data-day]').forEach(el=>el.onclick=ev=>{
     const iso=el.dataset.day;
@@ -7971,6 +8044,7 @@ function bindTeamCalClicks(){
     toast((TC_MARK||'Clear')+' set on '+iso+'. Press the yellow button to save.');
   });
   $$('#tcBody .tc-cell[data-ip]').forEach(el=>el.onclick=ev=>{
+    if(isCalOnly() && TC_VIEW==='team') return;
     if(ev.target.closest('.tc-gcal')) return;
     if(isAdmin() && (ev.shiftKey || ev.metaKey || ev.ctrlKey)){
       ev.preventDefault();
@@ -8592,7 +8666,7 @@ function canEditCal(){
 
 function setView(v){
   if(v==='perip'||v==='review'||v==='opscal') v=isAdmin()?'tables':'dashboard';
-  if(isCalOnly() && v!=='teamcal') v='teamcal';
+  if(isCalOnly() && v!=='teamcal' && v!=='requests') v='teamcal';
   else if(v==='lndcal' && !isAdmin() && !isSchedRole()) v='dashboard';
   else if(v==='settings' && !isAdmin()) v='dashboard';
   else if(v==='hours' && !isAdmin() && !isSchedRole()) v='dashboard';
@@ -8613,6 +8687,7 @@ function setView(v){
   if(v==='silef') renderSilef();
   if(v==='opscal') renderOpsCal();
   if(v==='teamcal') renderTeamCal();
+  if(v==='requests') renderRequests();
   if(v==='lndcal') renderLndCal();
   if(v==='dashboard') renderDashboard();
   if(v==='settings') renderSettings();
@@ -8645,6 +8720,7 @@ async function refresh(){
   if(active==='silef') renderSilef();
   if(active==='opscal') renderOpsCal();
   if(active==='teamcal') renderTeamCal();
+  if(active==='requests') renderRequests();
   if(active==='lndcal') renderLndCal();
   if(active==='dashboard') renderDashboard();
   if(active==='settings') renderSettings();
@@ -8806,7 +8882,7 @@ function applyRoleNav(){
   $$('#sideNav .tab').forEach(el=>{
     if(el.id==='signOutBtn' || el.id==='refreshBtn' || el.id==='folderBtn' || el.id==='saveStateBtn'){ el.style.display=''; return; }
     if(el.id==='newChangesBtn') return;
-    if(cal && el.dataset.view!=='teamcal') el.style.display='none';
+    if(cal && el.dataset.view!=='teamcal' && el.dataset.view!=='requests') el.style.display='none';
     else if(el.classList.contains('nav-fh')) el.style.display=((leader || isSchedRole()) && !cal)?'':'none';
     else if(el.classList.contains('nav-stats')) el.style.display=(leader && !cal)?'':'none';
     else if(!cal && el.classList.contains('nav-app')) el.style.display='';
