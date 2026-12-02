@@ -2071,7 +2071,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5786,6 +5786,20 @@ function paintHrBadge(){
   b.textContent=n?String(n):'';
   b.title=n?(n+' approved, not communicated to LND'):'';
 }
+function markDayCommunicated(iso){
+  let n=0;
+  calRequests().forEach(r=>{
+    if(!r || r.iso!==iso || r.status!=='approved' || !needsLnd(r.code) || r.lnd) return;
+    r.lnd=true; n++;
+  });
+  if(!n){ toast('Nothing to mark on '+iso); return; }
+  savePref('calReq');
+  TC_DIRTY=true;
+  paintSaveFlag();
+  paintHrBadge();
+  toast(n+' on '+iso+' marked as communicated to LND. Press Save.');
+  renderTeamCal();
+}
 function markCommunicated(ip, iso){
   const r=latestReq(ip, iso, 'approved');
   if(!r){ toast('No approved request on this day'); return; }
@@ -7944,7 +7958,8 @@ function renderTeamCal(){
     const mk=dayMark(iso);
     const hol=italianHoliday(iso);
     const headLab=isWeekend(iso)?'Feria':(hol|| (mk==='HOL'?'Holiday':(mk?esc(markLab[mk]||''):'')));
-    h+=`<th class="${wk}${iso===today?' today':''}" data-day="${iso}" title="${esc(hol|| (canEditCal()?'Tap to mark this day':''))}">${day}<div class="dh">${headLab}</div></th>`;
+    const dayTip=isHr()?'Click to mark all of this day as communicated to LND':(hol|| (canEditCal()?'Tap to mark this day':''));
+    h+=`<th class="${wk}${iso===today?' today':''}" data-day="${iso}" title="${esc(dayTip)}">${day}<div class="dh">${headLab}</div></th>`;
   }
   h+='</tr></thead><tbody>';
   const gridNames=(!isCalOnly() && TC_CAT!=='all')
@@ -8082,6 +8097,10 @@ function renderRequests(){
 function bindTeamCalClicks(){
   $$('#tcBody th[data-day]').forEach(el=>el.onclick=ev=>{
     const iso=el.dataset.day;
+    if(isHr()){
+      if(confirm('Mark all of '+iso+' as communicated to LND?')) markDayCommunicated(iso);
+      return;
+    }
     if((ev.shiftKey || ev.metaKey || ev.ctrlKey) && isAdmin()){
       $$('#tcBody .tc-cell[data-iso="'+iso+'"]').forEach(cell=>{
         TC_PICK.add(tcPickKey(cell.dataset.ip, iso));
