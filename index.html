@@ -103,7 +103,10 @@ body{
 #saveStateBtn.ok{color:#0b6b2f;background:#d8f5e3}
 #saveStateBtn.warn{color:#7a5200;background:#ffe39a}
 #newChangesBtn:hover{filter:brightness(.97)}
-body.role-cal #sideNav .tab:not([data-view="teamcal"]):not([data-view="requests"]):not(#signOutBtn):not(#refreshBtn):not(#folderBtn):not(#newChangesBtn):not(#saveStateBtn),
+.hr-badge{display:none;margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.04em;color:#fff;background:#007aff;border-radius:6px;padding:1px 6px;vertical-align:middle}
+body.role-hr .hr-badge{display:inline-block}
+body.role-cal:not(.role-hr) #sideNav .tab:not([data-view="teamcal"]):not([data-view="requests"]):not(#signOutBtn):not(#refreshBtn):not(#folderBtn):not(#newChangesBtn):not(#saveStateBtn),
+body.role-hr #sideNav .tab:not([data-view="teamcal"]):not([data-view="requests"]):not([data-view="planning"]):not(#signOutBtn):not(#refreshBtn):not(#folderBtn):not(#newChangesBtn):not(#saveStateBtn),
 body.role-cal #sideNav .nav-group,
 body.role-cal .bar-ops,
 body.role-cal .lockbtn{display:none !important}
@@ -663,7 +666,7 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
 <div class="scrim" id="navScrim"></div>
 
 <nav class="tabs" id="sideNav">
-  <div class="side-brand"><img class="brand-logo" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%2256%22%20height%3D%2250%22%20rx%3D%228%22%20fill%3D%22%231c1c1e%22/%3E%0A%20%20%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%2256%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%23007aff%22/%3E%0A%20%20%3Crect%20x%3D%224%22%20y%3D%2216%22%20width%3D%2256%22%20height%3D%228%22%20fill%3D%22%23007aff%22/%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%224%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Crect%20x%3D%2246%22%20y%3D%224%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2218%22%20cy%3D%2236%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2236%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2246%22%20cy%3D%2236%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2218%22%20cy%3D%2246%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2246%22%20r%3D%222.2%22%20fill%3D%22%23ffc000%22/%3E%0A%20%20%3Ccircle%20cx%3D%2246%22%20cy%3D%2246%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%3C/svg%3E" alt=""><div><b>Team Calendar</b><span id="appVerLabel">v1.0</span></div></div>
+  <div class="side-brand"><img class="brand-logo" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%2256%22%20height%3D%2250%22%20rx%3D%228%22%20fill%3D%22%231c1c1e%22/%3E%0A%20%20%3Crect%20x%3D%224%22%20y%3D%228%22%20width%3D%2256%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%23007aff%22/%3E%0A%20%20%3Crect%20x%3D%224%22%20y%3D%2216%22%20width%3D%2256%22%20height%3D%228%22%20fill%3D%22%23007aff%22/%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%224%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Crect%20x%3D%2246%22%20y%3D%224%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2218%22%20cy%3D%2236%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2236%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2246%22%20cy%3D%2236%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2218%22%20cy%3D%2246%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%20%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2246%22%20r%3D%222.2%22%20fill%3D%22%23ffc000%22/%3E%0A%20%20%3Ccircle%20cx%3D%2246%22%20cy%3D%2246%22%20r%3D%222.2%22%20fill%3D%22%23fff%22/%3E%0A%3C/svg%3E" alt=""><div><b>Team Calendar</b><span class="hr-badge">HR mode</span><span id="appVerLabel">v1.0</span></div></div>
 
   <button class="tab" id="saveStateBtn" type="button"><span class="ti">●</span>Saved</button>
   <button class="tab" id="newChangesBtn" type="button" style="display:none"><span class="ti">●</span>New changes</button>
@@ -2064,7 +2067,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5624,7 +5627,7 @@ function setDistroCell(name, iso, patch){
   PREFS.distroCell[k]=Object.assign({note:cur.note||'', mark:!!cur.mark}, patch);
   savePref('distroCell');
   scheduleCloudSave();
-  if(!isCalOnly()) touchCalendardb();
+  if(!isCalOnly() || isHr()) touchCalendardb();
 }
 function renderIfts(){
   ensurePlanWeek();
@@ -5670,7 +5673,7 @@ function renderIfts(){
       let note=meta.note||'';
       if(appr && (String(appr.code||'').toUpperCase()==='NET' || String(appr.code||'').toUpperCase()==='NLT') && appr.time && !note.includes(appr.time)) note=note?(note+' · '+appr.time+'z'):(appr.time+'z');
       const marked=!!meta.mark;
-      const editable=!isCalOnly();
+      const editable=!isCalOnly() || isHr();
       const rej=rejectedReq(name, iso);
       const chip=iftsCodeClass(eff, marked)+(pend?' pend':'');
       const shown=codeDistroLabel(eff);
@@ -6551,7 +6554,7 @@ function distroGray(code){
 }
 function codeEnabled(code){ return codeCfg(code).on!==false; }
 function calChoices(ym){
-  const locked=monthLocked(ym);
+  const locked=monthLocked(ym) && !isHr();
   const base=locked?['1ST','2ND','NT']:['1ST','2ND','NT'].concat(CAL_ABS);
   const extra=locked?[]:['NLT','NET'];
   return base.concat(extra).filter((c,i,a)=>a.indexOf(c)===i && codeEnabled(c));
@@ -6634,7 +6637,7 @@ function proposeShift(name, iso, code, fromDistro, time){
     if(!allowed.includes(code)){ toast(monthLocked((iso||'').slice(0,7))?'This month is locked. Only 1ST, 2ND or NIT.':'That code is not allowed'); return; }
   }
   const ip=normIp(name);
-  const approved=leader || (!!fromDistro && isSchedRole());
+  const approved=leader || (!!fromDistro && (isSchedRole()||isHr()));
   const zulu=/^\d{2}:\d{2}$/.test(String(time||''))?String(time):'';
   if(leader || (approved && fromDistro)) PREFS.calReq=calRequests().filter(r=>!(r.iso===iso && sameIp(r.ip, ip)));
   else PREFS.calReq=calRequests().filter(r=>!(r.status==='pending' && r.iso===iso && sameIp(r.ip, ip)));
@@ -8065,7 +8068,7 @@ function bindTeamCalClicks(){
     openTcMenu(el);
   });
   $$('#tcBody .tc-cell[data-ip]').forEach(el=>el.oncontextmenu=ev=>{
-    if(!(isAdmin()||isSchedRole())) return;
+    if(!(isAdmin()||isSchedRole()||isHr())) return;
     ev.preventDefault();
     const cur=(distroCell(el.dataset.ip, el.dataset.iso).note||'');
     const next=prompt('Note for '+el.dataset.iso, cur);
@@ -8667,7 +8670,7 @@ function canEditCal(){
 
 function setView(v){
   if(v==='perip'||v==='review'||v==='opscal') v=isAdmin()?'tables':'dashboard';
-  if(isCalOnly() && v!=='teamcal' && v!=='requests') v='teamcal';
+  if(isCalOnly() && v!=='teamcal' && v!=='requests' && !(isHr() && v==='planning')) v='teamcal';
   else if(v==='lndcal' && !isAdmin() && !isSchedRole()) v='dashboard';
   else if(v==='settings' && !isAdmin()) v='dashboard';
   else if(v==='hours' && !isAdmin() && !isSchedRole()) v='dashboard';
@@ -8850,8 +8853,9 @@ function adminPass(){ return PREFS.adminPass || 'admin'; }
 function schedPass(){ return PREFS.schedPass || 'dfs2027'; }
 function authRole(){ try{ return sessionStorage.getItem(AUTH_KEY)||''; }catch(e){ return ''; } }
 function isAdmin(){ const r=authRole(); return r==='admin'||r==='leader'; }
-function isCalOnly(){ return authRole()==='cal'; }
-function isUnlocked(){ const r=authRole(); return r==='admin'||r==='leader'||r==='user'||r==='ok'||r==='sched'||r==='cal'; }
+function isHr(){ return authRole()==='hr'; }
+function isCalOnly(){ const r=authRole(); return r==='cal'||r==='hr'; }
+function isUnlocked(){ const r=authRole(); return r==='admin'||r==='leader'||r==='user'||r==='ok'||r==='sched'||r==='cal'||r==='hr'; }
 function setUnlocked(role){
   try{ sessionStorage.setItem(AUTH_KEY, role); sessionStorage.setItem(LAST_KEY, String(Date.now())); }catch(e){}
   lastActivity=Date.now();
@@ -8870,8 +8874,9 @@ function paintPassBox(){
   if(admin) paintPassFields();
 }
 function applyRoleNav(){
-  const leader=isAdmin(), cal=isCalOnly(), sched=isSchedRole();
+  const leader=isAdmin(), cal=isCalOnly(), sched=isSchedRole(), hr=isHr();
   document.body.classList.toggle('role-cal', cal);
+  document.body.classList.toggle('role-hr', hr);
   $$('.nav-stats').forEach(el=>{
     if(el.classList.contains('nav-fh') || (el.classList.contains('nav-group') && (leader || sched))) el.style.display=(leader || sched) && !cal ? '' : 'none';
     else el.style.display=(leader && !cal)?'':'none';
@@ -8883,7 +8888,7 @@ function applyRoleNav(){
   $$('#sideNav .tab').forEach(el=>{
     if(el.id==='signOutBtn' || el.id==='refreshBtn' || el.id==='folderBtn' || el.id==='saveStateBtn'){ el.style.display=''; return; }
     if(el.id==='newChangesBtn') return;
-    if(cal && el.dataset.view!=='teamcal' && el.dataset.view!=='requests') el.style.display='none';
+    if(cal && el.dataset.view!=='teamcal' && el.dataset.view!=='requests' && !(hr && el.dataset.view==='planning')) el.style.display='none';
     else if(el.classList.contains('nav-fh')) el.style.display=((leader || isSchedRole()) && !cal)?'':'none';
     else if(el.classList.contains('nav-stats')) el.style.display=(leader && !cal)?'':'none';
     else if(!cal && el.classList.contains('nav-app')) el.style.display='';
@@ -8935,8 +8940,10 @@ function tryUnlock(){
   const pin=$('#lockPin'), err=$('#lockErr'), lock=$('#lockScreen');
   const v=pin?pin.value:'';
   const expect=LOCK_ROLE==='leader'?adminPass():LOCK_ROLE==='sched'?schedPass():LOCK_ROLE==='cal'?currentPass():'';
-  if(LOCK_ROLE && v && v===expect){
-    setUnlocked(LOCK_ROLE);
+  const hrPass=LOCK_ROLE==='cal' && v==='hr2027';
+  if(LOCK_ROLE && v && (v===expect || hrPass)){
+    const role=hrPass?'hr':LOCK_ROLE;
+    setUnlocked(role);
     if(err) err.textContent='';
     if(pin) pin.value='';
     if(lock) lock.style.display='none';
