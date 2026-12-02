@@ -105,7 +105,7 @@ body{
 #newChangesBtn:hover{filter:brightness(.97)}
 .hr-badge{display:none;margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.04em;color:#fff;background:#007aff;border-radius:6px;padding:1px 6px;vertical-align:middle}
 body.role-hr .hr-badge{display:inline-block}
-#calTabBtn{display:flex !important} #view-teamcal.active{display:block !important}
+#calTabBtn{display:flex !important} #view-teamcal.active{display:block !important} #view-teamcal .tc-wrap{display:block}
 #sideNav #calTabBtn{display:flex !important}
 #calTabBtn{display:flex !important}
 body.role-cal:not(.role-hr) #sideNav .tab:not([data-view="teamcal"]):not([data-view="requests"]):not(#signOutBtn):not(#refreshBtn):not(#folderBtn):not(#newChangesBtn):not(#saveStateBtn),
@@ -677,7 +677,7 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
   <button class="tab" id="saveStateBtn" type="button"><span class="ti">●</span>Saved</button>
   <button class="tab" id="newChangesBtn" type="button" style="display:none"><span class="ti">●</span>New changes</button>
   <button class="tab" id="refreshBtn" type="button"><span class="ti">↻</span>Refresh</button>
-  <button class="tab" id="folderBtn" type="button"><span class="ti">📁</span>Database folder</button>
+  <button class="tab" id="folderBtn" type="button"><span class="ti">📁</span>Calendar folder</button>
   <button class="tab" data-view="teamcal" id="calTabBtn"><span class="ti">☾</span>Calendar<span id="hrLndBadge" class="nav-badge" style="display:none"></span></button>
   <button class="tab" data-view="requests"><span class="ti">✎</span>Requests</button>
   <button class="tab nav-app active" data-view="dashboard"><span class="ti">▣</span>Dashboard</button>
@@ -2077,7 +2077,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '2.6';
+const APP_VERSION = '2.7';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -6102,10 +6102,9 @@ async function stopAndChooseFolder(){
   LOAD_CANCEL=true;
   centerHide();
   const dir=await pickAppFolder();
-  if(!dir){ toast('Load stopped. Choose Database folder when you are ready.'); return; }
+  if(!dir){ toast('Load stopped. Choose the Calendar folder when you are ready.'); return; }
   try{
-    if(isCalOnly()) await loadCalendarOnly();
-    else await loadNewestPair();
+    await loadCalendarOnly();
   }catch(e){ await centerDone(false,'Update failed', e.message||String(e)); }
 }
 async function afterLogin(){
@@ -6113,7 +6112,7 @@ async function afterLogin(){
   let dir=null;
   try{ dir=await idbGetHandle(); }catch(e){}
   if(!dir){
-    const yes=await centerAsk('Database folder','Choose the folder that contains the Database. This computer will remember it for Refresh and for saving changes.','Choose folder','Later');
+    const yes=await centerAsk('Database folder','Choose the folder that contains the Calendar file. This computer will remember it.','Choose folder','Later');
     if(!yes) return;
     dir=await pickAppFolder();
     if(!dir) return;
@@ -7934,7 +7933,7 @@ function renderTeamCal(){
   if(isAdmin()) h='<div class="tc-selbar" id="tcSelBar" style="display:none"></div>'+h;
   if(!names.length){
     if(title) title.textContent='';
-    body.innerHTML=h+emptyBlock('No instructors yet. Open the Database folder and load the calendar file.');
+    body.innerHTML=h+emptyBlock('No instructors yet. Choose the Calendar folder to load the calendar file.');
     return;
   }
   if(TC_VIEW==='one'){
@@ -9158,13 +9157,13 @@ const refreshBtn=$('#refreshBtn');
 if(folderBtn) folderBtn.onclick=async()=>{
   const dir=await pickAppFolder();
   if(!dir) return;
-  folderBtn.innerHTML='<span class="ti">📁</span>Database folder';
+  folderBtn.innerHTML='<span class="ti">📁</span>Calendar folder';
   try{ await loadNewestPair(); }
   catch(e){ toast('Folder linked. Could not load a Database yet.'); }
 };
 function paintFolderBtn(){
   const b=$('#folderBtn'); if(!b) return;
-  b.innerHTML='<span class="ti">📁</span>Database folder';
+  b.innerHTML='<span class="ti">📁</span>Calendar folder';
 }
 if(refreshBtn) refreshBtn.onclick=async()=>{
   refreshBtn.disabled=true;
