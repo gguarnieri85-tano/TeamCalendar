@@ -972,6 +972,8 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
       <button class="btn mini" id="rqPrev" type="button">‹</button>
       <button class="btn mini" id="rqNext" type="button">›</button>
       <b id="rqTitle"></b>
+      <button class="btn mini" id="rqPrintYear" type="button" style="display:none">Print year</button>
+      <button class="btn mini" id="rqPrintMonth" type="button" style="display:none">Print month</button>
     </div>
     <p class="hint" id="rqHint">Choose the instructor you will edit. You can request 1ST, 2ND or NIT on future dates only. Tap a requested day and choose Cancel request to withdraw it. A red dot stays until the Team Leader approves it.</p>
     <div id="rqBody"></div>
@@ -2073,7 +2075,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -8057,6 +8059,9 @@ function renderRequests(){
     if(title) title.textContent='Choose an instructor';
     if(ch) ch.style.display='none';
     if(hint) hint.style.display='';
+    const py0=$('#rqPrintYear'), pm0=$('#rqPrintMonth');
+    if(py0) py0.style.display='none';
+    if(pm0) pm0.style.display='none';
     body.innerHTML='<div class="controls" style="flex-wrap:wrap">'+
       names.map(n=>`<button type="button" class="btn" data-rq-pick="${esc(n)}">${esc(n)}</button>`).join('')+'</div>';
     $$('#rqBody [data-rq-pick]').forEach(b=>b.onclick=()=>{
@@ -8075,6 +8080,9 @@ function renderRequests(){
   h+=individualYearHtml(year, TC_IP);
   body.innerHTML=h;
   if(ch) ch.onclick=()=>{ TC_EDIT_IP=''; TC_IP=''; renderRequests(); };
+  const py=$('#rqPrintYear'), pm=$('#rqPrintMonth');
+  if(py){ py.style.display=''; py.onclick=printIpYear; }
+  if(pm){ pm.style.display=''; pm.onclick=printIpMonth; }
   const rqPrev=$('#rqPrev'), rqNext=$('#rqNext');
   if(rqPrev) rqPrev.onclick=()=>{ const y=+String(TC_YM||isoToday()).slice(0,4)-1; TC_YM=y+'-'+String(TC_YM||isoToday()).slice(5); renderRequests(); };
   if(rqNext) rqNext.onclick=()=>{ const y=+String(TC_YM||isoToday()).slice(0,4)+1; TC_YM=y+'-'+String(TC_YM||isoToday()).slice(5); renderRequests(); };
@@ -8207,6 +8215,7 @@ function annualBlock(year){
   const count=name=>{
     const c={ '1ST':0,'2ND':0,NIT:0,ABS:0, days:0 };
     for(let m=1;m<=12;m++){
+    if(onlyMonth && m!==onlyMonth) continue;
       const dim=new Date(year, m, 0).getDate();
       for(let d=1;d<=dim;d++){
         const iso=year+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
@@ -8242,7 +8251,7 @@ function codeLabel(code){
   if(u==='NT') return 'NIT';
   return u;
 }
-function individualYearHtml(year, name){
+function individualYearHtml(year, name, onlyMonth){
   const wdN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const mkName=m=>m==='NIGHT'?'Night':m==='HOL'?'Holiday':m==='NOFLY'?'No fly':m==='RANGE'?'Range':'';
   const keys=['A','MED','ART28','104','MIX','CPL','IML','PL','1ST','2ND','NT'];
@@ -8652,6 +8661,23 @@ function printTeamYearPdf(){
   w.document.write('<html><head><title>ACS - Team Calendar</title><style>@page{size:A4 landscape;margin:6mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111}h1{font-size:22px;margin:0 0 4mm}h2{font-size:14px;margin:0 0 2mm}.meta,.note{font-size:10px;margin:0 0 4mm}.page{page-break-after:always}table{width:100%;border-collapse:collapse;font-size:7px}th,td{border:1px solid #888;padding:1px 2px;text-align:center}th.nm,td.nm{text-align:left;white-space:nowrap;border-right:1.5px solid #555}thead th{background:#d9d9d9}tbody tr:nth-child(odd) td{background:#fff}tbody tr:nth-child(even) td{background:#f0f0f2}td.wknd,th.wknd{background:#ececef}</style></head><body>'+pages+'</body></html>');
   w.document.close();
   setTimeout(()=>{ w.focus(); w.print(); }, 250);
+}
+function printIpYear(){
+  const name=TC_IP||TC_EDIT_IP;
+  if(!name){ toast('Choose an instructor first'); return; }
+  const year=+String(TC_YM||isoToday()).slice(0,4);
+  printCalHtml(name+' · '+year, individualYearHtml(year, name));
+}
+function printIpMonth(){
+  const name=TC_IP||TC_EDIT_IP;
+  if(!name){ toast('Choose an instructor first'); return; }
+  const year=+String(TC_YM||isoToday()).slice(0,4);
+  const raw=prompt('Month to print (1-12)', String(TC_YM||isoToday()).slice(5,7));
+  if(raw==null) return;
+  const m=parseInt(String(raw).trim(),10);
+  if(!(m>=1 && m<=12)){ toast('Month must be 1 to 12'); return; }
+  const lab=new Date(year, m-1, 1).toLocaleString('en-GB',{month:'long'});
+  printCalHtml(name+' · '+lab+' '+year, individualYearHtml(year, name, m));
 }
 function printTeamYear(){
   if(!TC_YM) TC_YM=isoToday().slice(0,7);
