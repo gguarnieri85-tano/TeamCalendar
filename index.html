@@ -8884,11 +8884,12 @@ function applyRoleNav(){
   $$('.nav-leonardo').forEach(el=>{ el.style.display=((leader || sched) && !cal)?'':'none'; });
   $$('.nav-personal').forEach(el=>{ el.style.display=cal?'none':''; });
   $$('.nav-leader').forEach(el=>{ el.style.display=(leader && !cal)?'':'none'; });
-  $$('.nav-app').forEach(el=>{ el.style.display=cal?'none':''; });
+  $$('.nav-app').forEach(el=>{ el.style.display=(cal && !(hr && el.dataset.view==='planning'))?'none':''; });
   $$('#sideNav .tab').forEach(el=>{
     if(el.id==='signOutBtn' || el.id==='refreshBtn' || el.id==='folderBtn' || el.id==='saveStateBtn'){ el.style.display=''; return; }
     if(el.id==='newChangesBtn') return;
     if(cal && el.dataset.view!=='teamcal' && el.dataset.view!=='requests' && !(hr && el.dataset.view==='planning')) el.style.display='none';
+    else if(hr && el.dataset.view==='planning') el.style.display='';
     else if(el.classList.contains('nav-fh')) el.style.display=((leader || isSchedRole()) && !cal)?'':'none';
     else if(el.classList.contains('nav-stats')) el.style.display=(leader && !cal)?'':'none';
     else if(!cal && el.classList.contains('nav-app')) el.style.display='';
