@@ -576,6 +576,9 @@ html.dark .ifts th{background:#2c2c2e} html.dark .ifts th.nm{background:#2c2c2e}
 .c-nit{background:#5b4b8a;color:#fff;font-weight:700}
 .c-naf{background:#34c759;color:#0b3d16;font-weight:700}
 .ios-cell.c-naf{background:#34c759;color:#0b3d16}
+.tc-cell.lnd-new{box-shadow:inset 0 0 0 2px #e10600}
+.tc-cell.lnd-new{position:relative}
+.nav-badge{display:inline-flex;min-width:16px;height:16px;padding:0 4px;margin-left:6px;border-radius:8px;background:#e10600;color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;line-height:1}
 .tc-cell.pend,.ifts-code.pend{position:relative}
 .tc-cell.pend::after,.ifts-code.pend::after{content:"";position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#f5c518;box-shadow:0 0 0 1px #fff}
 .center-box{display:none;position:fixed;inset:0;z-index:260;background:#0008;align-items:center;justify-content:center;padding:24px}
@@ -673,7 +676,7 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
   <button class="tab" id="refreshBtn" type="button"><span class="ti">↻</span>Refresh</button>
   <button class="tab" id="folderBtn" type="button"><span class="ti">📁</span>Database folder</button>
   <button class="tab nav-app active" data-view="dashboard"><span class="ti">▣</span>Dashboard</button>
-  <button class="tab" data-view="teamcal"><span class="ti">☾</span>Calendar</button>
+  <button class="tab" data-view="teamcal" id="calTabBtn"><span class="ti">☾</span>Calendar<span id="hrLndBadge" class="nav-badge" style="display:none"></span></button>
   <button class="tab" data-view="requests"><span class="ti">✎</span>Requests</button>
   <button class="tab nav-personal" data-view="personal"><span class="ti">👤</span>Personal DFS</button>
   <button class="tab nav-app" data-view="day"><span class="ti">⏱</span>DFS check</button>
@@ -2067,7 +2070,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5767,6 +5770,28 @@ function rejectedReq(name, iso){
   });
   return hit && hit.status==='rejected' ? hit : null;
 }
+function unackedApproved(){
+  return calRequests().filter(r=>r && r.status==='approved' && r.code && !r.lnd);
+}
+function paintHrBadge(){
+  const b=$('#hrLndBadge'); if(!b) return;
+  if(!isHr()){ b.style.display='none'; return; }
+  const n=unackedApproved().length;
+  b.style.display=n?'inline-flex':'none';
+  b.textContent=n?String(n):'';
+  b.title=n?(n+' approved, not communicated to LND'):'';
+}
+function markCommunicated(ip, iso){
+  const r=latestReq(ip, iso, 'approved');
+  if(!r){ toast('No approved request on this day'); return; }
+  r.lnd=true;
+  savePref('calReq');
+  TC_DIRTY=true;
+  paintSaveFlag();
+  paintHrBadge();
+  toast('Communicated to LND');
+  renderTeamCal();
+}
 function effectiveShift(name, iso, base){
   const a=latestReq(name, iso, 'approved');
   return a? String(a.code||'').toUpperCase() : String(base||'').toUpperCase();
@@ -7815,6 +7840,7 @@ function renderTeamCal(){
   if(gcalSel) gcalSel.style.display='none';
   const ipSel=$('#tcIp'); if(ipSel) ipSel.style.display='none';
   paintSaveFlag();
+  paintHrBadge();
   const markBar=$('#tcMark');
   if(markBar) markBar.style.display=(canMarkDays() && !isCalOnly() && TC_VIEW==='team')?'':'none';
   const lockBtn=$('#tcLock'), catSeg=$('#tcCat'), saveBtn=$('#tcSave');
@@ -7913,8 +7939,9 @@ function renderTeamCal(){
       const showTime=(pend&&pend.time)?pend.time:(appr&&appr.time?appr.time:'');
       const showLab=reqLabel(show, showTime);
       const cellBg=show?('background:'+codeColor(show)+';color:#111'):'';
-      const cls=toneOf(show)+(pend?' pend':'');
-      const tip=pend?('Requested '+showLab+' · approved '+(eff||'—')):(showLab||'');
+      const unacked=isHr() && appr && appr.code && !appr.lnd;
+      const cls=toneOf(show)+(pend?' pend':'')+(unacked?' lnd-new':'');
+      const tip=(unacked?'Approved · click to mark communicated to LND · ':'')+(pend?('Requested '+showLab+' · approved '+(eff||'—')):(showLab||''));
       const rej=rejectedReq(name, iso);
       const night=dayMark(iso)==='NIGHT'?'☾ ':'';
       const note=(distroCell(name, iso).note||'').trim();
@@ -8048,6 +8075,13 @@ function bindTeamCalClicks(){
     toast((TC_MARK||'Clear')+' set on '+iso+'. Press the yellow button to save.');
   });
   $$('#tcBody .tc-cell[data-ip]').forEach(el=>el.onclick=ev=>{
+    if(isHr() && TC_VIEW==='team'){
+      const ap=latestReq(el.dataset.ip, el.dataset.iso, 'approved');
+      if(ap && ap.code && !ap.lnd){
+        if(confirm('Mark '+el.dataset.ip+' '+el.dataset.iso+' as communicated to LND?')) markCommunicated(el.dataset.ip, el.dataset.iso);
+      }
+      return;
+    }
     if(isCalOnly() && TC_VIEW==='team') return;
     if(ev.target.closest('.tc-gcal')) return;
     if(isAdmin() && (ev.shiftKey || ev.metaKey || ev.ctrlKey)){
