@@ -2074,7 +2074,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '2.9';
+const APP_VERSION = '3.0';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -2346,11 +2346,13 @@ function markDbDirty(){
 }
 let cloudTimer=null;
 let SAVING=false;
+let DATA_LOADED=false;
 let SAVE_AGAIN=false;
 function scheduleCloudSave(){
   paintSaveFlag();
 }
 async function saveFromFlag(){
+  if(!DATA_LOADED){ toast('Load the newest file first. Saving is blocked until the latest database or calendar is read.'); return; }
   const btn=$('#tcSave');
   const state=$('#saveStateBtn');
   if(btn) btn.disabled=true;
@@ -6055,6 +6057,7 @@ async function loadCalendarOnly(){
   TC_DIRTY=false;
   paintSaveFlag();
   try{ if(dir) await pruneKept(dir, isCalendardbName, ''); }catch(e){}
+  DATA_LOADED=true;
   await centerDone(true,'Calendar loaded','The newest calendar is loaded. Unsaved changes from a previous session are not kept.');
   return 'loaded';
 }
@@ -6064,6 +6067,7 @@ async function loadNewestPair(){
       const obj=await cloudLoad();
       if(!obj) return 'none';
       const changed=await applyDbText(JSON.stringify(obj), 'cloud', Date.parse(obj.savedAt)||Date.now());
+      DATA_LOADED=true;
       return changed?'loaded':'current';
     }catch(e){
       toast('Could not load the shared database');
@@ -6092,6 +6096,7 @@ async function loadNewestPair(){
   try{ const dir=await idbGetHandle(); await pruneKept(dir, isGeneralDbName, ''); }catch(e){}
   const line=status==='current'?'The newest Database was already loaded.':'The newest Database is loaded.';
   const calLine=cal?' The newest calendar file is loaded.':' No separate calendar file yet.';
+  DATA_LOADED=true;
   await centerDone(true,'Loaded', line+calLine+'\nDatabase feeds DFS and stats. Calendar file feeds the calendar tabs.');
   return status;
 }
@@ -7892,7 +7897,7 @@ function renderTeamCal(){
   const lockBtn=$('#tcLock'), catSeg=$('#tcCat'), saveBtn=$('#tcSave');
   if(lockBtn){ lockBtn.style.display=(!isCalOnly() && isAdmin())?'':'none'; lockBtn.textContent=lockGlyph(TC_YM)+' '+(monthLocked(TC_YM)?'Locked':'Open'); }
   if(catSeg){ catSeg.style.display=isCalOnly()?'none':''; $$('#tcCat button').forEach(b=>b.classList.toggle('on', b.dataset.cat===TC_CAT)); }
-  if(saveBtn) saveBtn.style.display=isCalOnly()?'none':'';
+  if(saveBtn) saveBtn.style.display=(isCalOnly() && !isHr())?'none':'';
   if(dirty){
     dirty.style.display='none';
   }
