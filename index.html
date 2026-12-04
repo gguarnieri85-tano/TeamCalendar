@@ -2074,7 +2074,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.4';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -6189,7 +6189,12 @@ async function pruneKept(dir, test, keepName){
 }
 let CALDB_BASE_MARKS=null, CALDB_BASE_LOCK=null, calDbTimer=null;
 let CAL_BASE=null;
+let CAL_DELETED=new Set();
+function markCalDeleted(name, iso){
+  CAL_DELETED.add(normIp(name)+'|'+String(iso||''));
+}
 function snapshotCalBase(){
+  CAL_DELETED=new Set();
   CAL_BASE={
     requests:JSON.parse(JSON.stringify(calRequests())),
     dayMarks:Object.assign({}, PREFS.dayMarks||{}),
@@ -6226,7 +6231,10 @@ function mergeCalOnLatest(latest){
     const old=baseBy.get(reqKey(r));
     return !old || reqChanged(old, r);
   });
-  const requests=compactRequests(mergeReqLists(remoteReq, deltas));
+  let requests=compactRequests(mergeReqLists(remoteReq, deltas));
+  if(CAL_DELETED && CAL_DELETED.size){
+    requests=requests.filter(r=>!CAL_DELETED.has(reqKey(r)));
+  }
   const dayMarks=overlayMap(base.dayMarks, PREFS.dayMarks||{}, remote.dayMarks||{});
   const monthLock=overlayMap(base.monthLock, PREFS.monthLock||{}, remote.monthLock||{});
   const distroCell=overlayMap(base.distroCell, PREFS.distroCell||{}, remote.distroCell||{});
@@ -6748,9 +6756,10 @@ function cancelOwnRequest(name, iso){
   if(!isCalOnly()) return;
   if((iso||'')<=isoToday()){ toast('Only future dates'); return; }
   if(!isHr() && (!TC_EDIT_IP || !sameIp(name, TC_EDIT_IP))) return;
-  const pend=latestReq(name, iso, 'pending');
+  const pend=latestReq(name, iso, 'pending') || (isHr()?latestReq(name, iso, 'approved'):null);
   if(!pend){ toast('No request on this day'); return; }
   PREFS.calReq=calRequests().filter(r=>r.id!==pend.id);
+  markCalDeleted(pend.ip, iso);
   logCal('cancelled', pend.ip, iso, pend.code, isHr()?'HR':(TC_EDIT_IP||pend.ip));
   savePref('calReq');
   TC_DIRTY=true;
