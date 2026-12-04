@@ -2074,7 +2074,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -6187,6 +6187,56 @@ async function pruneKept(dir, test, keepName){
   }
 }
 let CALDB_BASE_MARKS=null, CALDB_BASE_LOCK=null, calDbTimer=null;
+let CAL_BASE=null;
+function snapshotCalBase(){
+  CAL_BASE={
+    requests:JSON.parse(JSON.stringify(calRequests())),
+    dayMarks:Object.assign({}, PREFS.dayMarks||{}),
+    monthLock:Object.assign({}, PREFS.monthLock||{}),
+    distroCell:Object.assign({}, PREFS.distroCell||{}),
+    aDelta:Object.assign({}, PREFS.aDelta||{}),
+    ips:(PREFS.calRoster||[]).slice(),
+    simIps:(PREFS.calSim||[]).slice()
+  };
+}
+function reqKey(r){ return normIp(r&&r.ip)+'|'+String(r&&r.iso||''); }
+function reqChanged(a, b){
+  if(!a || !b) return true;
+  return (a.ts||0)!==(b.ts||0) || String(a.status||'')!==String(b.status||'') || String(a.code||'')!==String(b.code||'') || String(a.time||'')!==String(b.time||'') || !!a.lnd!==!!b.lnd;
+}
+function overlayMap(base, local, remote){
+  const out=Object.assign({}, remote||{});
+  const b=base||{}, l=local||{};
+  Object.keys(l).forEach(k=>{
+    const same=JSON.stringify(b[k]||'')===JSON.stringify(l[k]||'');
+    if(!same) out[k]=l[k];
+  });
+  Object.keys(b).forEach(k=>{ if(!(k in l)) delete out[k]; });
+  return out;
+}
+function mergeCalOnLatest(latest){
+  const base=CAL_BASE||{};
+  const remote=latest||{};
+  const baseReq=compactRequests(base.requests||[]);
+  const localReq=compactRequests(calRequests());
+  const remoteReq=compactRequests(Array.isArray(remote.requests)?remote.requests:[]);
+  const baseBy=new Map(baseReq.map(r=>[reqKey(r), r]));
+  const deltas=localReq.filter(r=>{
+    const old=baseBy.get(reqKey(r));
+    return !old || reqChanged(old, r);
+  });
+  const requests=compactRequests(mergeReqLists(remoteReq, deltas));
+  const dayMarks=overlayMap(base.dayMarks, PREFS.dayMarks||{}, remote.dayMarks||{});
+  const monthLock=overlayMap(base.monthLock, PREFS.monthLock||{}, remote.monthLock||{});
+  const distroCell=overlayMap(base.distroCell, PREFS.distroCell||{}, remote.distroCell||{});
+  const aDelta=overlayMap(base.aDelta, PREFS.aDelta||{}, remote.aDelta||{});
+  const calLog=mergeCalLogs(Array.isArray(remote.calLog)?remote.calLog:[], PREFS.calLog||[]);
+  const rosterChanged=JSON.stringify(base.ips||[])!==JSON.stringify(PREFS.calRoster||[]) || JSON.stringify(base.simIps||[])!==JSON.stringify(PREFS.calSim||[]);
+  const ips=rosterChanged?(PREFS.calRoster||[]):(remote.ips||PREFS.calRoster||[]);
+  const simIps=rosterChanged?(PREFS.calSim||[]):(remote.simIps||PREFS.calSim||[]);
+  return {requests, dayMarks, monthLock, distroCell, aDelta, calLog, ips, simIps};
+}
+
 function compactRequests(list){
   const groups=new Map();
   (list||[]).forEach(r=>{
@@ -6248,6 +6298,7 @@ function applyCalendardb(obj, opts){
   PREFS.calLog=mergeCalLogs(PREFS.calLog||[], Array.isArray(obj.calLog)?obj.calLog:[]);
   CALDB_BASE_MARKS=Object.assign({}, PREFS.dayMarks||{});
   CALDB_BASE_LOCK=Object.assign({}, PREFS.monthLock||{});
+  snapshotCalBase();
   if(Array.isArray(obj.ips)) PREFS.calRoster=obj.ips.filter(Boolean);
   if(Array.isArray(obj.simIps)) PREFS.calSim=obj.simIps.filter(Boolean);
   if(obj.aDelta && typeof obj.aDelta==='object' && !Array.isArray(obj.aDelta)) PREFS.aDelta=obj.aDelta;
@@ -6291,18 +6342,27 @@ async function saveCalendarFile(opts){
   const pad=n=>String(n).padStart(2,'0');
   const stamp=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+'_'+pad(now.getHours())+'-'+pad(now.getMinutes())+'-'+pad(now.getSeconds())+'-'+String(now.getMilliseconds()).padStart(3,'0')+'_'+Math.random().toString(36).slice(2,6);
   const fname='Calendardb_'+stamp+'.json';
-  const roster=calendarRoster();
+  let latest=null;
+  try{ latest=await readLatestCalendardb(dir); }catch(e){}
+  const merged=mergeCalOnLatest(latest&&latest.obj);
+  PREFS.calReq=merged.requests; savePref('calReq');
+  PREFS.dayMarks=merged.dayMarks; savePref('dayMarks');
+  PREFS.monthLock=merged.monthLock; savePref('monthLock');
+  PREFS.distroCell=merged.distroCell; savePref('distroCell');
+  PREFS.aDelta=merged.aDelta; savePref('aDelta');
+  PREFS.calLog=merged.calLog; savePref('calLog');
   const payload={
     app:'flightsync', kind:'calendardb', version:APP_VERSION, savedAt:now.toISOString(),
-    requests:calRequests(), dayMarks:PREFS.dayMarks||{}, monthLock:PREFS.monthLock||{},
-    distroCell:PREFS.distroCell||{}, calLog:PREFS.calLog||[],
-    ips:roster.ips||[], simIps:roster.simIps||[], aDelta:PREFS.aDelta||{}
+    requests:merged.requests, dayMarks:merged.dayMarks, monthLock:merged.monthLock,
+    distroCell:merged.distroCell, calLog:merged.calLog,
+    ips:merged.ips, simIps:merged.simIps, aDelta:merged.aDelta
   };
   let res=null;
   try{ res=await writeDbToLinkedFolder(fname, await packDb(payload)); }
   catch(e){ res={ok:false, error:String(e&&e.message||e)}; }
   if(res && res.ok){
     try{ await pruneKept(dir, isCalendardbName, fname); }catch(e){}
+    snapshotCalBase();
     TC_DIRTY=false;
     CAL_AHEAD=false;
     paintCalAhead();
