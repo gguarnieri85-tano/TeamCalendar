@@ -2074,7 +2074,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '3.5';
+const APP_VERSION = '3.6';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -2204,7 +2204,7 @@ async function cloudSave(payload){
   throw new Error('Cloud save failed '+(last||''));
 }
 const PREFS = { focus:new Set(), viewMode:'table', zoom:1, ganttZoom:1, redDetect:true,
-  acs:new Set(), simRole:new Set(), hidden:new Set(), roleFilter:'all', balThreshold:30, defaultIP:'',
+  acs:new Set(), simRole:new Set(), hidden:new Set(), roleFilter:'all', balThreshold:30, defaultIP:'', roleChanges:{},
   targetDays:210, targetFly:201, targetSim:205, ipTarget:{}, acuteMargin:40,
   revColorPct:20, revExclude:new Set(), fhData:{}, fhLimit:300, fhWarn:285, finishMargin:20,
   lunchStart: '11:30', lunchEnd: '14:00', lunchMin: 30,
@@ -2383,10 +2383,21 @@ function savePref(k){
 let wantLatest = true;                 // snap day/personal/tables to the most-recent day
 function daysDesc(){ return STATE.days.slice().sort((a,b)=>recDate(b)-recDate(a)); }
 function isHidden(name){ return !!(name && PREFS.hidden.has(name)); }
-function roleOf(name){
+function roleYearOf(name, year){
+  const y=+year||new Date().getFullYear();
+  const ch=(PREFS.roleChanges||{})[name];
+  if(ch && typeof ch==='object'){
+    let best=-1, role='';
+    Object.keys(ch).forEach(k=>{ const ky=+k; if(ky<=y && ky>best){ best=ky; role=ch[k]; } });
+    if(best>=0) return role==='sim'?'sim':'fly';
+  }
   if(isCalOnly() && Array.isArray(PREFS.calSim) && PREFS.calSim.some(n=>sameIp(n, name))) return 'sim';
   if(isCalOnly() && Array.isArray(PREFS.calRoster) && PREFS.calRoster.length) return 'fly';
   return PREFS.simRole.has(name) ? 'sim' : 'fly';
+}
+function roleOf(name, year){
+  const y=year || +(String(TC_YM||'').slice(0,4)) || new Date().getFullYear();
+  return roleYearOf(name, y);
 }
 function roleOk(name){
   if(!name) return false;
@@ -6310,6 +6321,7 @@ function applyCalendardb(obj, opts){
   snapshotCalBase();
   if(Array.isArray(obj.ips)) PREFS.calRoster=obj.ips.filter(Boolean);
   if(Array.isArray(obj.simIps)) PREFS.calSim=obj.simIps.filter(Boolean);
+  if(obj.roleChanges && typeof obj.roleChanges==='object') PREFS.roleChanges=obj.roleChanges;
   if(obj.aDelta && typeof obj.aDelta==='object' && !Array.isArray(obj.aDelta)) PREFS.aDelta=obj.aDelta;
   savePref('calReq'); savePref('dayMarks'); savePref('monthLock'); savePref('distroCell'); savePref('calLog'); savePref('calRoster'); savePref('calSim'); savePref('aDelta');
   const on=id=>$(id)&&$(id).classList.contains('active');
