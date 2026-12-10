@@ -1182,7 +1182,7 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
       <button class="btn" id="lockGo" style="width:100%;justify-content:center">Unlock</button>
       <button type="button" class="lock-back" id="lockBack">Back</button>
     </div>
-    <p class="lock-ver" id="lockVer">v4.0</p>
+    <p class="lock-ver" id="lockVer">v1.55</p>
   </div>
   <p class="lock-powered">Developed by Gino Guarnieri</p>
 </div>
@@ -2074,7 +2074,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '4.0';
+const APP_VERSION = '3.8';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -8081,7 +8081,8 @@ function renderTeamCal(){
     : names;
   gridNames.forEach(name=>{
     const role=roleOf(iftsMatchName(name))==='sim'?'SIM':'FLY';
-    h+=`<tr><td class="nm">${esc(name)} <span class="hint">${role}</span></td>`;
+    const canRole=isAdmin();
+    h+=`<tr><td class="nm">${canRole?`<button type="button" class="btn mini" data-roleip="${esc(name)}" title="Change role for this year">${esc(name)}</button>`:esc(name)} <span class="hint">${role}</span></td>`;
     for(let day=1;day<=dim;day++){
       const iso=TC_YM+'-'+String(day).padStart(2,'0');
       const dt=new Date(yy,mm-1,day);
@@ -8146,6 +8147,88 @@ function renderTeamCal(){
   h+=calLogHTML();
   body.innerHTML=h;
   bindTeamCalClicks();
+  body.querySelectorAll('[data-roleip]').forEach(b=>b.onclick=()=>{
+    if(!isAdmin()) return;
+    const n=b.dataset.roleip;
+    const year=+(String(TC_YM||'').slice(0,4))||new Date().getFullYear();
+    const next=roleOf(n, year)==='sim'?'fly':'sim';
+    PREFS.roleChanges=PREFS.roleChanges||{};
+    const key=Object.keys(PREFS.roleChanges).find(k=>sameIp(k, n))||n;
+    const ch=PREFS.roleChanges[key]||{};
+    ch[String(year)]=next;
+    PREFS.roleChanges[key]=ch;
+    savePref('roleChanges');
+    touchCalendardb();
+    renderTeamCal();
+  });
+}
+
+function renderRequests(){
+  const body=$('#rqBody'); if(!body) return;
+  if(!TC_YM) TC_YM=isoToday().slice(0,7);
+  const year=+TC_YM.slice(0,4);
+  const names=teamCalNames();
+  const title=$('#rqTitle');
+  const ch=$('#rqChangeIp');
+  const hint=$('#rqHint');
+  if(!names.length){
+    if(title) title.textContent='';
+    if(ch) ch.style.display='none';
+    body.innerHTML=emptyBlock('No instructors in the calendar file yet. The Team Leader has to save the calendar once so this list is included.');
+    return;
+  }
+  if(!TC_EDIT_IP){
+    if(title) title.textContent='Choose an instructor';
+    if(ch) ch.style.display='none';
+    if(hint) hint.style.display='';
+    const py0=$('#rqPrintYear'); if(py0) py0.style.display='none';
+    body.innerHTML='<div class="controls" style="flex-wrap:wrap">'+
+      names.map(n=>`<button type="button" class="btn" data-rq-pick="${esc(n)}">${esc(n)}</button>`).join('')+'</div>';
+    $$('#rqBody [data-rq-pick]').forEach(b=>b.onclick=()=>{
+      TC_EDIT_IP=b.dataset.rqPick;
+      TC_IP=TC_EDIT_IP;
+      renderRequests();
+    });
+    return;
+  }
+  const hit=names.find(n=>sameIp(n, TC_EDIT_IP));
+  if(hit) TC_IP=hit;
+  if(title) title.textContent=year+' · '+TC_IP;
+  if(ch) ch.style.display='';
+  if(hint) hint.style.display='none';
+  let h='<div class="tc-legend"><span><i style="background:#B3CEFB"></i>1ST</span><span><i style="background:#FFC000"></i>2ND</span><span><i style="background:#5b4b8a"></i>NIT</span><span><i style="background:#f4c7c3"></i>Absence</span><span><i style="background:#d5d5dc"></i>Feria</span><span><i style="background:#f5c518;border-radius:50%"></i>Waiting</span><span><i style="background:#34c759;border-radius:50%"></i>Approved</span></div>';
+  h+=individualYearHtml(year, TC_IP);
+  body.innerHTML=h;
+  if(ch) ch.onclick=()=>{ TC_EDIT_IP=''; TC_IP=''; renderRequests(); };
+  const py=$('#rqPrintYear');
+  if(py){ py.style.display=''; py.onclick=printIpYear; }
+  const rqPrev=$('#rqPrev'), rqNext=$('#rqNext');
+  if(rqPrev) rqPrev.onclick=()=>{ const y=+String(TC_YM||isoToday()).slice(0,4)-1; TC_YM=y+'-'+String(TC_YM||isoToday()).slice(5); renderRequests(); };
+  if(rqNext) rqNext.onclick=()=>{ const y=+String(TC_YM||isoToday()).slice(0,4)+1; TC_YM=y+'-'+String(TC_YM||isoToday()).slice(5); renderRequests(); };
+  $$('#rqBody .tc-cell[data-ip]').forEach(el=>el.onclick=ev=>{
+    if(ev.target.closest('.tc-gcal')) return;
+    if((el.dataset.iso||'')<=isoToday()){ toast('Only future dates'); return; }
+    if(italianHoliday(el.dataset.iso)){ toast('National holiday. No request on this day.'); return; }
+    if(!TC_EDIT_IP || !sameIp(el.dataset.ip, TC_EDIT_IP)) return;
+    const locked=latestReq(el.dataset.ip, el.dataset.iso, 'approved');
+    if(locked && String(locked.code||'').trim()){ toast('This day is already approved. Only the Team Leader can change it.'); return; }
+    ev.stopPropagation();
+    openTcMenu(el);
+  });
+  const delta=$('#aDeltaIn');
+  if(delta) delta.onchange=()=>{
+    const name=TC_IP||TC_EDIT_IP||'';
+    if(!name) return;
+    const y=String(TC_YM||'').slice(0,4)||String(new Date().getFullYear());
+    const v=+delta.value;
+    PREFS.aDelta=PREFS.aDelta||{};
+    PREFS.aDelta[normIp(name)+'|'+y]=isNaN(v)?0:v;
+    savePref('aDelta');
+    TC_DIRTY=true; paintSaveFlag();
+    renderRequests();
+  };
+}
+
 function bindTeamCalClicks(){
   $$('#tcBody th[data-day]').forEach(el=>el.onclick=ev=>{
     const iso=el.dataset.day;
