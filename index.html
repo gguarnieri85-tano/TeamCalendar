@@ -2074,7 +2074,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.3';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -6128,6 +6128,27 @@ async function stopAndChooseFolder(){
     else await loadNewestPair();
   }catch(e){ await centerDone(false,'Update failed', e.message||String(e)); }
 }
+async function ensureLatestThenLogin(){
+  const key='fsHtmlRefresh';
+  let already='';
+  try{ already=sessionStorage.getItem(key)||''; }catch(e){}
+  if(already!==APP_VERSION && location.protocol!=='file:'){
+    try{
+      const res=await fetch(location.href.split('#')[0].split('?')[0], {cache:'no-store'});
+      if(res.ok){
+        const html=await res.text();
+        const m=html.match(/const APP_VERSION = '([^']+)'/);
+        if(m && m[1] && m[1]!==APP_VERSION){
+          try{ sessionStorage.setItem(key, m[1]); }catch(e){}
+          location.replace(location.href.split('#')[0].split('?')[0]+'?v='+encodeURIComponent(m[1]));
+          return;
+        }
+      }
+    }catch(e){}
+  }
+  try{ sessionStorage.setItem(key, APP_VERSION); }catch(e){}
+  await afterLogin();
+}
 async function afterLogin(){
   startCloudWatch();
   let dir=null;
@@ -9169,7 +9190,7 @@ function tryUnlock(){
     applyRoleNav();
     if(LOCK_ROLE==='cal') setView('teamcal');
     updateWeeklyBar();
-    afterLogin().catch(()=>{});
+    ensureLatestThenLogin().catch(()=>{});
     return true;
   }
   if(err) err.textContent=LOCK_ROLE?'Wrong password':'Choose an access first';
