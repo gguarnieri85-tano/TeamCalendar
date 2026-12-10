@@ -2074,7 +2074,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '3.6';
+const APP_VERSION = '3.7';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -2383,9 +2383,15 @@ function savePref(k){
 let wantLatest = true;                 // snap day/personal/tables to the most-recent day
 function daysDesc(){ return STATE.days.slice().sort((a,b)=>recDate(b)-recDate(a)); }
 function isHidden(name){ return !!(name && PREFS.hidden.has(name)); }
+function roleChangesFor(name){
+  const all=PREFS.roleChanges||{};
+  if(all[name]) return all[name];
+  const hit=Object.keys(all).find(k=>sameIp(k, name));
+  return hit?all[hit]:null;
+}
 function roleYearOf(name, year){
   const y=+year||new Date().getFullYear();
-  const ch=(PREFS.roleChanges||{})[name];
+  const ch=roleChangesFor(name);
   if(ch && typeof ch==='object'){
     let best=-1, role='';
     Object.keys(ch).forEach(k=>{ const ky=+k; if(ky<=y && ky>best){ best=ky; role=ch[k]; } });
