@@ -656,7 +656,7 @@ html.dark .tc .wknd,html.dark .tc th.feria,html.dark .tc td.feria{background:#2a
 .c-off{background:#f2f2f7;color:#aeaeb2}
 .c-oth{background:#34c75918;color:#248a3d;font-weight:650}
 .c-exp{outline:2px solid var(--danger);outline-offset:-2px}
-.ifts-note{width:64px;border:1px solid #c5c5c7;border-radius:4px;background:#fff;color:#111;font:inherit;font-size:9px;padding:1px 4px}
+.ifts-note{flex:1;min-width:0;width:100%;border:1px solid #c5c5c7;border-radius:4px;background:#fff;color:#111;font:inherit;font-size:9px;padding:1px 4px}
 .ifts-note:focus{outline:1px solid #002060}
 .ifts-line{display:flex;align-items:center;justify-content:flex-start;gap:3px}
 .ifts-code{display:inline-block;cursor:pointer;font-weight:700;min-width:28px;padding:1px 4px;border-radius:3px;text-align:center}
@@ -2079,7 +2079,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '4.9';
+const APP_VERSION = '5.0';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5718,7 +5718,7 @@ function renderIfts(){
       const tip=pend?('Approved '+ (shown||'—')+' · requested '+(pend.code||'—')):(shown||'')+(rej?' · request rejected':'');
       h+=`<td class="ifts-cell${wk}${exp?' c-exp':''}${changed?' changed':''}" title="${esc(name)} ${iso} ${esc(tip)}${changed?' · changed since last print':''}" style="${(eff&&!marked)||changed?'background:'+chipBg:''}">`+
         (editable
-          ? `<div class="ifts-line"><span class="ifts-code ${chip}" data-ip="${esc(name)}" data-iso="${iso}" style="${eff&&!marked?'background:'+chipBg+';color:'+chipFg:''}">${esc(shown||'—')}</span>${rej?'<span class="rej" title="Rejected">⚠</span>':''}<input type="checkbox" class="ifts-tick" data-ip="${esc(name)}" data-iso="${iso}" ${marked?'checked':''} title="Yellow in Week Distro"><input class="ifts-note" data-ip="${esc(name)}" data-iso="${iso}" value="${esc(note).replace(/"/g,'"')}" placeholder="note" title="Note"></div>`
+          ? `<div class="ifts-line"><span class="ifts-code ${chip}" data-ip="${esc(name)}" data-iso="${iso}" style="${changed||(eff&&!marked)?'background:'+chipBg+';color:'+chipFg:''}">${esc(shown||'—')}</span>${rej?'<span class="rej" title="Rejected">⚠</span>':''}<input class="ifts-note" data-ip="${esc(name)}" data-iso="${iso}" value="${esc(note).replace(/"/g,'"')}" placeholder="note" title="Note"></div>`
           : `${esc(shown||'')}${rej?'<span class="rej" title="Rejected">⚠</span>':''}`)+
         `</td>`;
     });
@@ -6370,6 +6370,7 @@ function applyCalendardb(obj, opts){
   if(obj.dayMarks && typeof obj.dayMarks==='object') PREFS.dayMarks=obj.dayMarks;
   if(obj.monthLock && typeof obj.monthLock==='object') PREFS.monthLock=obj.monthLock;
   if(obj.distroCell && typeof obj.distroCell==='object') PREFS.distroCell=obj.distroCell;
+  if(obj.distroHist && typeof obj.distroHist==='object'){ PREFS.distroHist=obj.distroHist; savePref('distroHist'); }
   PREFS.calLog=mergeCalLogs(PREFS.calLog||[], Array.isArray(obj.calLog)?obj.calLog:[]);
   CALDB_BASE_MARKS=Object.assign({}, PREFS.dayMarks||{});
   CALDB_BASE_LOCK=Object.assign({}, PREFS.monthLock||{});
@@ -6430,7 +6431,7 @@ async function saveCalendarFile(opts){
   const payload={
     app:'flightsync', kind:'calendardb', version:APP_VERSION, savedAt:now.toISOString(),
     requests:merged.requests, dayMarks:merged.dayMarks, monthLock:merged.monthLock,
-    distroCell:merged.distroCell, calLog:merged.calLog,
+    distroCell:merged.distroCell, calLog:merged.calLog, distroHist:PREFS.distroHist||{},
     ips:merged.ips, simIps:merged.simIps, aDelta:merged.aDelta
   };
   let res=null;
@@ -7255,6 +7256,8 @@ ${body||'<tr><td colspan="16">No presences this week</td></tr>'}
   log.push({ch, at, changes});
   PREFS.distroHist[wk]={ lastCh:ch, lastAt:at, ch0: ch===0 ? snap : ((meta&&meta.ch0)||null), printed:snap, log };
   savePref('distroHist');
+  touchCalendardb();
+  saveCalendarFile({quiet:true});
   const w=window.open('', 'flightsync-distro', 'width=1200,height=800');
   if(w){
     w.document.open(); w.document.write(html); w.document.close();
@@ -9601,7 +9604,7 @@ async function exportBackupToFolder(){
     const calPayload={
       app:'flightsync', kind:'calendardb', version:APP_VERSION, savedAt:now.toISOString(),
       requests:calRequests(), dayMarks:PREFS.dayMarks||{}, monthLock:PREFS.monthLock||{},
-      distroCell:PREFS.distroCell||{}, calLog:PREFS.calLog||[],
+      distroCell:PREFS.distroCell||{}, calLog:PREFS.calLog||[], distroHist:PREFS.distroHist||{},
       ips:roster.ips||[], simIps:roster.simIps||[], aDelta:PREFS.aDelta||{}
     };
     const calName='Calendardb_'+stamp+'.json';
