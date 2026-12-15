@@ -1001,8 +1001,9 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
       <button class="btn mini" id="planToday" type="button">This week</button>
       <button class="btn mini" id="planNext" type="button">›</button>
       <b id="planWeekLab"></b>
+      <button class="btn" id="distroBtn" type="button">Print Week Distro</button>
+      <button class="btn" id="distroSave" type="button">Save changes</button>
       <span class="hint" id="distroLab" style="margin:0"></span>
-      <div id="chBar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start"></div>
       <span class="hint" id="iftsLab" style="margin:0"></span>
     </div>
     <div id="iftsBox"></div>
@@ -2079,7 +2080,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '5.3';
+const APP_VERSION = '5.1';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5661,59 +5662,6 @@ function setDistroCell(name, iso, patch){
   scheduleCloudSave();
   if(!isCalOnly() || isHr()) touchCalendardb();
 }
-
-let DISTRO_VIEW=null;
-function chPad(n){ return String(n).padStart(2,'0'); }
-function chWeek(){ ensurePlanWeek(); return weekKeyOfPlan(); }
-function chMeta(){ PREFS.distroHist=PREFS.distroHist||{}; const wk=chWeek(); PREFS.distroHist[wk]=PREFS.distroHist[wk]||{current:null, snaps:{}}; return PREFS.distroHist[wk]; }
-function chSnapNow(days, names){
-  const snap={};
-  names.forEach(n=>days.forEach(d=>{
-    const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    snap[normIp(n)+'|'+iso]={shift:String(effectiveShift(n, iso, baseShiftOf(n, iso))||'').toUpperCase(), note:(distroCell(n, iso).note||'')};
-  }));
-  return snap;
-}
-function paintChBar(){
-  const bar=$('#chBar'); if(!bar) return;
-  const meta=chMeta();
-  const cur=meta.current;
-  const view=DISTRO_VIEW==null?(cur==null?0:cur):DISTRO_VIEW;
-  let h='';
-  for(let i=0;i<=5;i++){
-    const green=cur===i;
-    const on=view===i;
-    h+=`<div style="display:flex;flex-direction:column;gap:4px">
-      <button type="button" class="btn mini" data-viewch="${i}" style="${green?'background:#34c759;color:#fff;border-color:#34c759':(on?'outline:2px solid #007aff':'')}">VIEW CH ${chPad(i)}</button>
-      <button type="button" class="btn mini" data-printch="${i}">PRINT CH ${chPad(i)}</button>
-    </div>`;
-  }
-  bar.innerHTML=h;
-  bar.querySelectorAll('[data-viewch]').forEach(b=>b.onclick=()=>{ DISTRO_VIEW=+b.dataset.viewch; renderIfts(); });
-  bar.querySelectorAll('[data-printch]').forEach(b=>b.onclick=()=>printCh(+b.dataset.printch));
-}
-function printCh(n){
-  ensurePlanWeek();
-  const days=[];
-  for(let i=0;i<5;i++) days.push(new Date(PLAN_MON.getFullYear(), PLAN_MON.getMonth(), PLAN_MON.getDate()+i));
-  const names=teamCalNames();
-  const meta=chMeta();
-  const next=meta.current==null?0:(meta.current+1);
-  if(n!==next){ toast('Print CH '+chPad(next)+' first. That is the working change.'); return; }
-  const snap=chSnapNow(days, names);
-  meta.snaps=meta.snaps||{};
-  meta.snaps[String(n)]=snap;
-  meta.current=n;
-  meta.lastAt=new Date().toLocaleString('it-IT',{hour12:false});
-  DISTRO_VIEW=Math.min(5, n+1);
-  savePref('distroHist');
-  touchCalendardb();
-  saveCalendarFile({quiet:true});
-  exportWeekDistro(n);
-  paintChBar();
-  renderIfts();
-  toast('CH '+chPad(n)+' is now current. Working on CH '+chPad(DISTRO_VIEW)+'.');
-}
 function renderIfts(){
   ensurePlanWeek();
   const box=$('#iftsBox'), lab=$('#iftsLab'), wlab=$('#planWeekLab');
@@ -5727,8 +5675,7 @@ function renderIfts(){
   const expMap={};
   curs.forEach(c=>{ if(c.expire) (expMap[c.expire]=expMap[c.expire]||[]).push(c); });
   const names=teamCalNames();
-  if(!names.length){ box.innerHTML=emptyBlock('No selected instructors. Choose them in Dashboard, then open Week Distro.'); paintChBar(); return; }
-  paintChBar();
+  if(!names.length){ box.innerHTML=emptyBlock('No selected instructors. Choose them in Dashboard, then open Week Distro.'); return; }
   const wd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   let h='<div class="ifts-wrap"><table class="ifts"><thead><tr><th class="nm">IP</th><th>NT</th><th>NVG</th>';
   days.forEach((d,i)=>{
@@ -5759,22 +5706,15 @@ function renderIfts(){
       let note=meta.note||'';
       if(appr && (String(appr.code||'').toUpperCase()==='NET' || String(appr.code||'').toUpperCase()==='NLT') && appr.time && !note.includes(appr.time)) note=note?(note+' · '+appr.time+'z'):(appr.time+'z');
       const marked=!!meta.mark;
-      const chm=chMeta();
-      const baseN=chm.current==null?null:chm.current;
-      const baseSnap=baseN==null?null:(chm.snaps||{})[String(baseN)];
-      const viewing=DISTRO_VIEW==null?(baseN==null?0:baseN):DISTRO_VIEW;
-      const working=baseN==null?0:Math.min(5, baseN+1);
-      const viewSnap=(chm.snaps||{})[String(viewing)];
-      const frozen=viewing!==working && viewSnap;
-      const shownShift=frozen?(viewSnap[normIp(name)+'|'+iso]||{}).shift||'':eff;
-      const prev=baseSnap?baseSnap[normIp(name)+'|'+iso]:null;
-      const changed=!frozen && !!baseSnap && viewing===working && prev && String(prev.shift||'').toUpperCase()!==String(shownShift||'').toUpperCase();
+      const printed=((PREFS.distroHist||{})[weekKeyOfPlan()]||{}).printed||{};
+      const prev=printed[normIp(name)+'|'+iso];
+      const changed=prev!=null && String(prev.shift||'').toUpperCase()!==String(eff||'').toUpperCase();
       const editable=!isCalOnly() || isHr();
       const rej=rejectedReq(name, iso);
       const chip=iftsCodeClass(eff, marked||changed)+(pend?' pend':'');
-      const shown=weekDistroLabel(shownShift);
-      const gray=distroGray(shownShift);
-      const chipBg=changed?'#fff59d':(gray?'#ffffff':(shownShift?codeColor(shownShift):''));
+      const shown=weekDistroLabel(eff);
+      const gray=distroGray(eff);
+      const chipBg=changed?'#fff59d':(gray?'#ffffff':(eff?codeColor(eff):''));
       const chipFg=gray&&!changed?'#c7c7cc':'#111';
       const tip=pend?('Approved '+ (shown||'—')+' · requested '+(pend.code||'—')):(shown||'')+(rej?' · request rejected':'');
       h+=`<td class="ifts-cell${wk}${exp?' c-exp':''}${changed?' changed':''}" title="${esc(name)} ${iso} ${esc(tip)}${changed?' · changed since last print':''}" style="${(eff&&!marked)||changed?'background:'+chipBg:''}">`+
@@ -5786,6 +5726,16 @@ function renderIfts(){
     h+='</tr>';
   }
   h+='</tbody></table></div>';
+  const hist=(PREFS.distroHist||{})[weekKeyOfPlan()]||{};
+  const log=Array.isArray(hist.log)?hist.log:[];
+  if(log.length){
+    h+='<h2 class="sec">Change log</h2><div class="silef-tbl"><table><thead><tr><th>CH</th><th>When</th><th>Changes</th></tr></thead><tbody>';
+    log.slice().reverse().forEach(row=>{
+      const items=(row.changes||[]).map(c=>esc(c.ip)+' '+esc(c.iso)+': '+(c.from||'—')+' → '+(c.to||'—')).join(' · ');
+      h+='<tr><td>CH '+esc(row.ch)+'</td><td>'+esc(row.at||'')+'</td><td>'+ (items||'no shift changes') +'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  } else h+='<p class="hint">No printed change yet. Current Distro is DRAFT.</p>';
   h+='<p class="hint">HR can change this week and next week without Team Leader approval. Scheduling saves a shift straight onto the calendar. A red dot is still waiting. ☾ is a Night day. The lock is set by the Team Leader for that month.</p>';
   const months=[...new Set(days.map(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')))];
   h+='<div class="cal-tot">'+months.map(ym=>`<button type="button" class="btn mini" data-dlock="${ym}">${lockGlyph(ym)} ${ym}</button>`).join('')+'</div>';
@@ -5795,7 +5745,7 @@ function renderIfts(){
     ensurePlanWeek();
     const wk=weekKeyOfPlan();
     const meta=(PREFS.distroHist||{})[wk];
-    dlab.textContent=meta && meta.current!=null?('Current · CH '+chPad(meta.current)):'Current · DRAFT';
+    dlab.textContent=meta && meta.lastCh!=null?('Current Distro · CH '+meta.lastCh):'Current Distro · DRAFT';
   }
   if(wlab){
     const meta=(PREFS.distroHist||{})[weekKeyOfPlan()];
@@ -7146,7 +7096,7 @@ function mergeIftsManual(prev, rec){
     });
   });
 }
-function exportWeekDistro(forceCh){
+function exportWeekDistro(){
   ensurePlanWeek();
   const days=[];
   for(let i=0;i<5;i++) days.push(new Date(PLAN_MON.getFullYear(), PLAN_MON.getMonth(), PLAN_MON.getDate()+i));
@@ -7154,7 +7104,7 @@ function exportWeekDistro(forceCh){
   const wk=weekKeyOfPlan();
   PREFS.distroHist=PREFS.distroHist||{};
   const meta=PREFS.distroHist[wk]||null;
-  const raw=forceCh!=null?String(forceCh):prompt('Print Week Distro CH number', meta&&meta.current!=null?String(meta.current):'0');
+  const raw=prompt('Print Week Distro.\nYellow cells are changes since the last printed CH.\n\nCurrent: '+(meta&&meta.lastCh!=null?('CH '+meta.lastCh):'DRAFT'), meta&&meta.lastCh!=null?String((+meta.lastCh||0)+1):'0');
   if(raw==null) return;
   const ch=parseInt(String(raw).trim(),10);
   if(isNaN(ch)||ch<0){ toast('Change number must be 0, 1, 2…'); return; }
