@@ -660,6 +660,7 @@ html.dark .tc .wknd,html.dark .tc th.feria,html.dark .tc td.feria{background:#2a
 .ifts-note:focus{outline:1px solid #002060}
 .ifts-line{display:flex;align-items:center;justify-content:flex-start;gap:3px}
 .ifts-code{display:inline-block;cursor:pointer;font-weight:700;min-width:28px;padding:1px 4px;border-radius:3px;text-align:center}
+.ifts-cell.ch{background:#fff59d !important}
 .ifts-cell.changed{background:#fff59d !important;box-shadow:inset 0 0 0 2px #e53935}
 .ifts-tick{width:12px;height:12px;margin:0;flex:0 0 auto;accent-color:#c9a800}
 .ifts-menu{position:fixed;z-index:90;display:none;min-width:92px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
@@ -2078,7 +2079,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '5.1b';
+const APP_VERSION = '5.1c';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5706,18 +5707,21 @@ function renderIfts(){
       const noteCh=/\bCH\b/i.test(String(meta.note||''));
       const printed=((PREFS.distroHist||{})[weekKeyOfPlan()]||{}).printed||{};
       const prev=printed[normIp(name)+'|'+iso];
-      const changed=noteCh || (prev!=null && String(prev.shift||'').toUpperCase()!==String(eff||'').toUpperCase());
+      const printedNoteCh=prev && /\bCH\b/i.test(String(prev.note||''));
+      const shiftChanged=prev!=null && String(prev.shift||'').toUpperCase()!==String(eff||'').toUpperCase();
+      const pending=shiftChanged || (noteCh && !printedNoteCh);
+      const yellow=pending || noteCh || !!printedNoteCh;
       const editable=!isCalOnly() || isHr();
       const rej=rejectedReq(name, iso);
       const chip=iftsCodeClass(eff, marked||changed)+(pend?' pend':'');
       const shown=weekDistroLabel(eff);
       const gray=distroGray(eff);
-      const chipBg=changed?'#fff59d':(gray?'#ffffff':(eff?codeColor(eff):''));
-      const chipFg=gray&&!changed?'#c7c7cc':'#111';
+      const chipBg=yellow?'#fff59d':(gray?'#ffffff':(eff?codeColor(eff):''));
+      const chipFg=gray&&!yellow?'#c7c7cc':'#111';
       const tip=pend?('Approved '+ (shown||'—')+' · requested '+(pend.code||'—')):(shown||'')+(rej?' · request rejected':'');
-      h+=`<td class="ifts-cell${wk}${exp?' c-exp':''}${changed?' changed':''}" title="${esc(name)} ${iso} ${esc(tip)}${changed?' · changed since last print':''}" style="${(eff&&!marked)||changed?'background:'+chipBg:''}">`+
+      h+=`<td class="ifts-cell${wk}${exp?' c-exp':''}${yellow?' ch':''}${pending?' changed':''}" title="${esc(name)} ${iso} ${esc(tip)}${pending?' · not printed yet':''}" style="${(eff&&!marked)||yellow?'background:'+chipBg:''}">`+
         (editable
-          ? `<div class="ifts-line"><span class="ifts-code ${chip}" data-ip="${esc(name)}" data-iso="${iso}" style="${changed||(eff&&!marked)?'background:'+chipBg+';color:'+chipFg:''}">${esc(shown||'—')}</span>${rej?'<span class="rej" title="Rejected">⚠</span>':''}<input class="ifts-note" data-ip="${esc(name)}" data-iso="${iso}" value="${esc(note).replace(/"/g,'"')}" placeholder="note" title="Note"></div>`
+          ? `<div class="ifts-line"><span class="ifts-code ${chip}" data-ip="${esc(name)}" data-iso="${iso}" style="${yellow||(eff&&!marked)?'background:'+chipBg+';color:'+chipFg:''}">${esc(shown||'—')}</span>${rej?'<span class="rej" title="Rejected">⚠</span>':''}<input class="ifts-note" data-ip="${esc(name)}" data-iso="${iso}" value="${esc(note).replace(/"/g,'"')}" placeholder="note" title="Note"></div>`
           : `${esc(shown||'')}${rej?'<span class="rej" title="Rejected">⚠</span>':''}`)+
         `</td>`;
     });
@@ -5750,7 +5754,21 @@ function renderIfts(){
   });
   box.querySelectorAll('.ifts-note').forEach(inp=>{
     inp.onclick=e=>e.stopPropagation();
-    inp.onchange=()=>setDistroCell(inp.dataset.ip, inp.dataset.iso, {note:inp.value, mark:!!distroCell(inp.dataset.ip, inp.dataset.iso).mark});
+    inp.oninput=()=>{
+      const td=inp.closest('td');
+      if(!td) return;
+      const has=/\bCH\b/i.test(inp.value);
+      const printed=((PREFS.distroHist||{})[weekKeyOfPlan()]||{}).printed||{};
+      const prev=printed[normIp(inp.dataset.ip)+'|'+inp.dataset.iso];
+      const already=prev && /\bCH\b/i.test(String(prev.note||''));
+      td.classList.toggle('ch', has);
+      td.classList.toggle('changed', has && !already);
+      if(has) td.style.background='#fff59d';
+    };
+    inp.onchange=()=>{
+      setDistroCell(inp.dataset.ip, inp.dataset.iso, {note:inp.value, mark:!!distroCell(inp.dataset.ip, inp.dataset.iso).mark});
+      renderIfts();
+    };
   });
 }
 function openIftsMenu(el){
@@ -7240,9 +7258,11 @@ ${body||'<tr><td colspan="16">No presences this week</td></tr>'}
   Object.keys(snap).forEach(k=>{
     const was=prevPrinted[k];
     const now=snap[k]||{};
-    if(was && String(was.shift||'').toUpperCase()!==String(now.shift||'').toUpperCase()){
+    const shiftDiff=was && String(was.shift||'').toUpperCase()!==String(now.shift||'').toUpperCase();
+    const noteDiff=was && String(was.note||'')!==String(now.note||'') && /\bCH\b/i.test(String(now.note||'')+String(was.note||''));
+    if(shiftDiff || noteDiff){
       const [ip,iso]=k.split('|');
-      changes.push({ip, iso, from:was.shift||'', to:now.shift||''});
+      changes.push({ip, iso, from:was.shift||'', to:now.shift||'', note:now.note||''});
     }
   });
   const log=Array.isArray(meta&&meta.log)?meta.log.slice():[];
