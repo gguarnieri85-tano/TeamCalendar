@@ -1002,9 +1002,7 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
       <button class="btn mini" id="planNext" type="button">›</button>
       <b id="planWeekLab"></b>
       <button class="btn" id="distroBtn" type="button">Print Week Distro</button>
-      <button class="btn" id="distroSave" type="button">Save changes</button>
-      <span class="hint" id="distroLab" style="margin:0"></span>
-      <span class="hint" id="iftsLab" style="margin:0"></span>
+      <span id="distroCh" style="display:inline-block;background:#fff59d;color:#111;font-weight:800;padding:2px 8px;border-radius:4px;border:1px solid #e0c000"></span>
     </div>
     <div id="iftsBox"></div>
   </section>
@@ -2080,7 +2078,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '5.1a';
+const APP_VERSION = '5.1b';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -5669,7 +5667,6 @@ function renderIfts(){
   for(let i=0;i<7;i++) days.push(new Date(PLAN_MON.getFullYear(), PLAN_MON.getMonth(), PLAN_MON.getDate()+i));
   const fmt=d=>d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'});
   if(wlab) wlab.textContent=fmt(days[0])+' – '+fmt(days[6])+' '+days[6].getFullYear();
-  if(lab) lab.textContent='From Team Calendar · selected instructors';
   if(!box) return;
   const curs=PREFS.currencies||[];
   const expMap={};
@@ -5741,17 +5738,10 @@ function renderIfts(){
   const months=[...new Set(days.map(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')))];
   h+='<div class="cal-tot">'+months.map(ym=>`<button type="button" class="btn mini" data-dlock="${ym}">${lockGlyph(ym)} ${ym}</button>`).join('')+'</div>';
   box.innerHTML=h;
-  const dlab=$('#distroLab');
-  if(dlab){
-    ensurePlanWeek();
-    const wk=weekKeyOfPlan();
-    const meta=(PREFS.distroHist||{})[wk];
-    dlab.textContent=meta && meta.lastCh!=null?('Current Distro · CH '+meta.lastCh):'Current Distro · DRAFT';
-  }
-  if(wlab){
-    const meta=(PREFS.distroHist||{})[weekKeyOfPlan()];
-    wlab.textContent=fmt(days[0])+' – '+fmt(days[6])+' '+days[6].getFullYear()+' · '+(meta&&meta.lastCh!=null?('CH '+meta.lastCh):'DRAFT');
-  }
+  const chEl=$('#distroCh');
+  const meta=(PREFS.distroHist||{})[weekKeyOfPlan()];
+  if(chEl) chEl.textContent=meta && meta.lastCh!=null?('CH '+meta.lastCh):'DRAFT';
+  if(wlab) wlab.textContent=fmt(days[0])+' – '+fmt(days[6])+' '+days[6].getFullYear();
   box.querySelectorAll('[data-dlock]').forEach(b=>b.onclick=()=>{ if(!isAdmin()){ toast('Only the Team Leader can lock a month'); return; } toggleMonthLock(b.dataset.dlock); });
   box.querySelectorAll('.ifts-code[data-iso]').forEach(el=>el.onclick=ev=>{ ev.stopPropagation(); openIftsMenu(el); });
   box.querySelectorAll('.ifts-tick').forEach(inp=>{
@@ -9464,12 +9454,6 @@ const homeLat=$('#homeLat'), homeLon=$('#homeLon');
 if(homeLat) homeLat.onchange=()=>{ const v=parseFloat(homeLat.value); if(!isNaN(v)&&v>=-90&&v<=90){ PREFS.homeLat=v; savePref('homeLat'); renderPlanning(); } };
 if(homeLon) homeLon.onchange=()=>{ const v=parseFloat(homeLon.value); if(!isNaN(v)&&v>=-180&&v<=180){ PREFS.homeLon=v; savePref('homeLon'); renderPlanning(); } };
 const distroBtn=$('#distroBtn'); if(distroBtn) distroBtn.onclick=exportWeekDistro;
-const distroSave=$('#distroSave');
-if(distroSave) distroSave.onclick=async()=>{
-  touchCalendardb();
-  await saveCalendarFile();
-  toast('Changes saved. Other users see them on Refresh.');
-};
 const curAdd=$('#curAddBtn'); if(curAdd) curAdd.onclick=addCurrency;
 const planPrev=$('#planPrev'), planNext=$('#planNext'), planToday=$('#planToday');
 if(planPrev) planPrev.onclick=()=>shiftPlanWeek(-1);
