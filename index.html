@@ -5713,7 +5713,7 @@ function renderIfts(){
       const yellow=pending || noteCh || !!printedNoteCh;
       const editable=!isCalOnly() || isHr();
       const rej=rejectedReq(name, iso);
-      const chip=iftsCodeClass(eff, marked||changed)+(pend?' pend':'');
+      const chip=iftsCodeClass(eff, marked||pending)+(pend?' pend':'');
       const shown=weekDistroLabel(eff);
       const gray=distroGray(eff);
       const chipBg=yellow?'#fff59d':(gray?'#ffffff':(eff?codeColor(eff):''));
