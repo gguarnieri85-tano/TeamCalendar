@@ -978,6 +978,7 @@ html.dark .ifts .wknd,html.dark .c-off{background:#1c1c1e}
       <button class="btn mini" id="rqNext" type="button">›</button>
       <b id="rqTitle"></b>
       <button class="btn mini" id="rqPrintYear" type="button" style="display:none">Print year</button>
+      <button class="btn mini" id="rqGcal" type="button" style="display:none">Export Calendar to Google</button>
     </div>
     <p class="hint" id="rqHint">Choose the instructor you will edit. You can request 1ST, 2ND or NIT on future dates only. Tap a requested day and choose Cancel request to withdraw it. A red dot stays until the Team Leader approves it.</p>
     <div id="rqBody"></div>
@@ -2079,7 +2080,7 @@ const DB = {
   })}
 };
 let STATE = { days: [], tmis: [] };
-const APP_VERSION = '5.1c';
+const APP_VERSION = '5.1d';
 const SUPABASE_URL = 'https://lykdmfseumcfvxbdwhhv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_jzmQExLkmP2bEkEZS8QWpg_9Um7iRox';
 function cloudOn(){ return false; }
@@ -8256,6 +8257,7 @@ function renderRequests(){
     if(ch) ch.style.display='none';
     if(hint) hint.style.display='';
     const py0=$('#rqPrintYear'); if(py0) py0.style.display='none';
+    const g0=$('#rqGcal'); if(g0) g0.style.display='none';
     body.innerHTML='<div class="controls" style="flex-wrap:wrap">'+
       names.map(n=>`<button type="button" class="btn" data-rq-pick="${esc(n)}">${esc(n)}</button>`).join('')+'</div>';
     $$('#rqBody [data-rq-pick]').forEach(b=>b.onclick=()=>{
@@ -8276,6 +8278,8 @@ function renderRequests(){
   if(ch) ch.onclick=()=>{ TC_EDIT_IP=''; TC_IP=''; renderRequests(); };
   const py=$('#rqPrintYear');
   if(py){ py.style.display=''; py.onclick=printIpYear; }
+  const gcal=$('#rqGcal');
+  if(gcal){ gcal.style.display=''; gcal.onclick=exportPersonalIcs; }
   const rqPrev=$('#rqPrev'), rqNext=$('#rqNext');
   if(rqPrev) rqPrev.onclick=()=>{ const y=+String(TC_YM||isoToday()).slice(0,4)-1; TC_YM=y+'-'+String(TC_YM||isoToday()).slice(5); renderRequests(); };
   if(rqNext) rqNext.onclick=()=>{ const y=+String(TC_YM||isoToday()).slice(0,4)+1; TC_YM=y+'-'+String(TC_YM||isoToday()).slice(5); renderRequests(); };
